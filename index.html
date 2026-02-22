@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Grille d'évaluation jury - Animation Arduino LED - Formation REMN">
+    <meta name="author" content="MODE 83 - Formation REMN">
+    <title>Grille d'évaluation Jury - Arduino LED REMN | MODE 83</title>
+    
+    <!-- Bootstrap 5.3.0 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* ========================================
+           VARIABLES CSS
+        ======================================== */
+        :root {
+            --arduino-cyan: #00979D;
+            --arduino-dark: #005B5E;
+            --neon-cyan: #00F0FF;
+            --dark-bg: #0A1929;
+            --darker-bg: #050D15;
+            --card-bg: #0F1E32;
+            --accent-orange: #FF6B35;
+            --success-green: #06D6A0;
+            --warning-yellow: #FFD60A;
+            --danger-red: #FF006E;
+            --text-light: #E8F4F8;
+        }
+
+        /* ========================================
+           STYLES D'IMPRESSION
+        ======================================== */
+        @media print {
+            body {
+                background: white !important;
+                color: #000 !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .evaluation-container {
+                box-shadow: none !important;
+                border: 2px solid #000 !important;
+            }
+
+            .question-card {
+                page-break-inside: avoid;
+                border: 1px solid #333 !important;
+                background: white !important;
+            }
+        }
+
+        /* ========================================
+           STYLES DE BASE
+        ======================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--dark-bg) 0%, var(--darker-bg) 100%);
+            color: var(--text-light);
+            line-height: 1.7;
+            min-height: 100vh;
+            padding: 2rem 0;
+        }
+        
+        /* Fond circuit board */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 151, 157, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 151, 157, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            opacity: 0.4;
+        }
+
+        /* ========================================
+           SCROLLBAR
+        ======================================== */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--darker-bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--arduino-cyan), var(--danger-red));
+            border-radius: 10px;
+        }
+
+        /* ========================================
+           HEADER
+        ======================================== */
+        .header-section {
+            background: linear-gradient(135deg, var(--arduino-cyan), var(--arduino-dark));
+            padding: 2.5rem 0;
+            border-bottom: 4px solid var(--neon-cyan);
+            box-shadow: 0 4px 30px rgba(0, 151, 157, 0.4);
+            margin-bottom: 3rem;
+        }
+
+        .header-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+            letter-spacing: 2px;
+            margin-bottom: 0.5rem;
+        }
+
+        .header-subtitle {
+            font-size: 1.3rem;
+            color: rgba(255, 255, 255, 0.95);
+            font-weight: 500;
+        }
+
+        .header-info {
+            display: flex;
+            gap: 2rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .info-badge {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 0.6rem 1.5rem;
+            border-radius: 25px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-badge i {
+            color: var(--warning-yellow);
+        }
+
+        /* ========================================
+           CONTENEUR PRINCIPAL
+        ======================================== */
+        .evaluation-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(15, 30, 50, 0.95);
+            border-radius: 25px;
+            padding: 3rem;
+            box-shadow: 0 20px 80px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(0, 151, 157, 0.3);
+        }
+
+        /* ========================================
+           INFORMATIONS CANDIDAT
+        ======================================== */
+        .candidate-info {
+            background: var(--card-bg);
+            border: 2px solid rgba(0, 151, 157, 0.4);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .candidate-info h3 {
+            color: var(--neon-cyan);
+            font-family: 'Orbitron', sans-serif;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .info-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-field label {
+            color: var(--arduino-cyan);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .info-field input,
+        .info-field select {
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(0, 151, 157, 0.3);
+            color: white;
+            padding: 0.8rem;
+            border-radius: 10px;
+            font-size: 1rem;
+        }
+
+        .info-field input:focus,
+        .info-field select:focus {
+            outline: none;
+            border-color: var(--arduino-cyan);
+            box-shadow: 0 0 10px rgba(0, 151, 157, 0.3);
+        }
+
+        /* ========================================
+           QUESTIONS
+        ======================================== */
+        .questions-section {
+            margin-bottom: 3rem;
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            color: var(--neon-cyan);
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 3px solid rgba(0, 151, 157, 0.3);
+        }
+
+        .section-title i {
+            color: var(--accent-orange);
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            border: 2px solid rgba(0, 151, 157, 0.3);
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .question-card:hover {
+            border-color: var(--arduino-cyan);
+            box-shadow: 0 8px 30px rgba(0, 151, 157, 0.2);
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+        }
+
+        .question-number {
+            background: linear-gradient(135deg, var(--arduino-cyan), var(--arduino-dark));
+            color: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .question-text {
+            flex: 1;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #B8E0E8;
+        }
+
+        .question-category {
+            background: rgba(255, 107, 53, 0.2);
+            color: var(--accent-orange);
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            border: 1px solid var(--accent-orange);
+        }
+
+        .expected-answer {
+            background: rgba(6, 214, 160, 0.1);
+            border-left: 4px solid var(--success-green);
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 8px;
+        }
+
+        .expected-answer strong {
+            color: var(--success-green);
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .expected-answer-text {
+            color: #A8DADC;
+            font-size: 0.95rem;
+            line-height: 1.8;
+        }
+
+        .scoring-section {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .score-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .score-selector label {
+            color: var(--arduino-cyan);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .score-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .score-btn {
+            flex: 1;
+            padding: 0.8rem;
+            border: 2px solid rgba(0, 151, 157, 0.3);
+            background: rgba(0, 0, 0, 0.3);
+            color: #A8DADC;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .score-btn:hover {
+            border-color: var(--arduino-cyan);
+            background: rgba(0, 151, 157, 0.2);
+        }
+
+        .score-btn.selected {
+            background: var(--success-green);
+            color: white;
+            border-color: var(--success-green);
+        }
+
+        .score-btn.selected.score-0 {
+            background: var(--danger-red);
+            border-color: var(--danger-red);
+        }
+
+        .notes-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .notes-field label {
+            color: var(--arduino-cyan);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .notes-field textarea {
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(0, 151, 157, 0.3);
+            color: white;
+            padding: 0.8rem;
+            border-radius: 10px;
+            resize: vertical;
+            min-height: 80px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .notes-field textarea:focus {
+            outline: none;
+            border-color: var(--arduino-cyan);
+            box-shadow: 0 0 10px rgba(0, 151, 157, 0.3);
+        }
+
+        /* ========================================
+           RÉSULTATS
+        ======================================== */
+        .results-section {
+            background: var(--card-bg);
+            border: 3px solid rgba(0, 151, 157, 0.5);
+            border-radius: 20px;
+            padding: 3rem;
+            margin-top: 3rem;
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .results-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            color: var(--neon-cyan);
+            margin-bottom: 1rem;
+        }
+
+        .score-display {
+            font-size: 5rem;
+            font-weight: 900;
+            margin: 2rem 0;
+            animation: pulse-score 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-score {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .score-display.excellent {
+            color: var(--success-green);
+        }
+
+        .score-display.bien {
+            color: var(--arduino-cyan);
+        }
+
+        .score-display.insuffisant {
+            color: var(--warning-yellow);
+        }
+
+        .score-display.non-acquis {
+            color: var(--danger-red);
+        }
+
+        .appreciation {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 2rem;
+        }
+
+        .detailed-feedback {
+            background: rgba(0, 151, 157, 0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            text-align: left;
+        }
+
+        .detailed-feedback h3 {
+            color: var(--neon-cyan);
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        .detailed-feedback p {
+            color: #B8E0E8;
+            font-size: 1.05rem;
+            line-height: 1.9;
+            margin-bottom: 1rem;
+        }
+
+        .feedback-section {
+            margin: 1.5rem 0;
+            padding: 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-left: 4px solid var(--arduino-cyan);
+            border-radius: 10px;
+        }
+
+        .feedback-section h4 {
+            color: var(--arduino-cyan);
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+
+        .feedback-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .feedback-section ul li {
+            padding: 0.5rem 0 0.5rem 2rem;
+            position: relative;
+            color: #A8DADC;
+        }
+
+        .feedback-section ul li::before {
+            content: '✓';
+            position: absolute;
+            left: 0.5rem;
+            color: var(--success-green);
+            font-weight: 900;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(0, 151, 157, 0.4);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #8FA9B5;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* ========================================
+           BOUTONS D'ACTION
+        ======================================== */
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 2rem;
+        }
+
+        .btn-action {
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .btn-calculate {
+            background: linear-gradient(135deg, var(--success-green), #048466);
+            color: white;
+            box-shadow: 0 5px 20px rgba(6, 214, 160, 0.4);
+        }
+
+        .btn-calculate:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(6, 214, 160, 0.6);
+        }
+
+        .btn-print {
+            background: linear-gradient(135deg, var(--arduino-cyan), var(--arduino-dark));
+            color: white;
+            box-shadow: 0 5px 20px rgba(0, 151, 157, 0.4);
+        }
+
+        .btn-print:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0, 240, 255, 0.6);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, var(--accent-orange), #CC5529);
+            color: white;
+            box-shadow: 0 5px 20px rgba(255, 107, 53, 0.4);
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(255, 107, 53, 0.6);
+        }
+
+        /* ========================================
+           RESPONSIVE
+        ======================================== */
+        @media (max-width: 768px) {
+            .evaluation-container {
+                padding: 1.5rem;
+            }
+
+            .header-title {
+                font-size: 1.8rem;
+            }
+
+            .scoring-section {
+                grid-template-columns: 1fr;
+            }
+
+            .score-buttons {
+                flex-wrap: wrap;
+            }
+
+            .score-display {
+                font-size: 3rem;
+            }
+        }
+
+        /* ========================================
+           ANIMATIONS
+        ======================================== */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-card {
+            animation: fadeIn 0.5s ease-out backwards;
+        }
+
+        .question-card:nth-child(n) {
+            animation-delay: calc(0.05s * var(--index));
+        }
+
+        /* ========================================
+           UTILITAIRES
+        ======================================== */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header-section">
+        <div class="container">
+            <h1 class="header-title">
+                <i class="fas fa-clipboard-check"></i> GRILLE D'ÉVALUATION JURY
+            </h1>
+            <p class="header-subtitle">Animation Arduino LED - Formation REMN MODE 83</p>
+            <div class="header-info">
+                <div class="info-badge">
+                    <i class="fas fa-tasks"></i>
+                    <span>20 Questions</span>
+                </div>
+                <div class="info-badge">
+                    <i class="fas fa-star"></i>
+                    <span>100 Points Maximum</span>
+                </div>
+                <div class="info-badge">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Évaluation Automatique</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteneur Principal -->
+    <div class="container">
+        <div class="evaluation-container">
+
+            <!-- Informations Candidat -->
+            <div class="candidate-info">
+                <h3><i class="fas fa-user-graduate"></i> Informations du Candidat</h3>
+                <div class="info-grid">
+                    <div class="info-field">
+                        <label for="candidatNom">Nom et Prénom</label>
+                        <input type="text" id="candidatNom" placeholder="Ex: Jean Dupont">
+                    </div>
+                    <div class="info-field">
+                        <label for="candidatDate">Date de l'évaluation</label>
+                        <input type="date" id="candidatDate">
+                    </div>
+                    <div class="info-field">
+                        <label for="juryNom">Membre(s) du Jury</label>
+                        <input type="text" id="juryNom" placeholder="Ex: Marie Martin, Pierre Durand">
+                    </div>
+                    <div class="info-field">
+                        <label for="sessionType">Type de Session</label>
+                        <select id="sessionType">
+                            <option value="Soutenance finale">Soutenance finale</option>
+                            <option value="Examen blanc">Examen blanc</option>
+                            <option value="Évaluation continue">Évaluation continue</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section Questions -->
+            <div class="questions-section">
+                <h2 class="section-title">
+                    <i class="fas fa-question-circle"></i>
+                    Questions d'Évaluation
+                </h2>
+
+                <!-- Les questions seront générées ici par JavaScript -->
+                <div id="questionsContainer"></div>
+            </div>
+
+            <!-- Boutons d'Action -->
+            <div class="action-buttons no-print">
+                <button class="btn-action btn-calculate" onclick="calculateResults()">
+                    <i class="fas fa-calculator"></i>
+                    Calculer les Résultats
+                </button>
+                <button class="btn-action btn-print" onclick="window.print()">
+                    <i class="fas fa-print"></i>
+                    Imprimer
+                </button>
+                <button class="btn-action btn-reset" onclick="resetEvaluation()">
+                    <i class="fas fa-redo"></i>
+                    Réinitialiser
+                </button>
+            </div>
+
+            <!-- Résultats -->
+            <div id="resultsSection" class="results-section hidden">
+                <!-- Les résultats seront générés ici par JavaScript -->
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- JavaScript -->
+    <script>
+        /* ========================================
+           DONNÉES DES QUESTIONS
+        ======================================== */
+        const questions = [
+            {
+                category: "Connaissances Arduino",
+                question: "Qu'est-ce qu'un Arduino Uno R3 et à quoi sert-il ?",
+                expectedAnswer: "Carte électronique programmable open-source basée sur le microcontrôleur ATmega328P, utilisée pour créer des projets électroniques interactifs."
+            },
+            {
+                category: "Caractéristiques",
+                question: "Quelles sont les caractéristiques principales de l'Arduino Uno R3 ?",
+                expectedAnswer: "14 broches numériques, 6 entrées analogiques, 32 Ko de mémoire Flash, fonctionne à 5V et 16 MHz."
+            },
+            {
+                category: "Composants",
+                question: "Quels sont les composants nécessaires pour faire clignoter une LED avec Arduino ?",
+                expectedAnswer: "Arduino Uno R3, LED, résistance 220Ω, fils jumper, breadboard, câble USB."
+            },
+            {
+                category: "Électronique",
+                question: "Pourquoi utilise-t-on une résistance avec une LED ?",
+                expectedAnswer: "Pour limiter le courant électrique et protéger la LED de la destruction. Sans résistance, la LED recevrait trop de courant et grillera."
+            },
+            {
+                category: "Électronique",
+                question: "Quelle est la valeur recommandée de la résistance pour une LED sur Arduino et pourquoi ?",
+                expectedAnswer: "220Ω (ohms). Cette valeur limite le courant à environ 15-20mA, ce qui est sécuritaire pour la LED tout en offrant un bon éclairage."
+            },
+            {
+                category: "Composants",
+                question: "Comment identifier l'anode et la cathode d'une LED ?",
+                expectedAnswer: "L'anode (+) est la patte longue, la cathode (−) est la patte courte. On peut aussi vérifier le côté plat du boîtier (cathode)."
+            },
+            {
+                category: "Câblage",
+                question: "Décrivez le schéma de câblage complet pour faire clignoter une LED.",
+                expectedAnswer: "Pin 13 → Résistance 220Ω → Anode LED (+) → Cathode LED (−) → GND. Le circuit doit former une boucle fermée."
+            },
+            {
+                category: "Programmation",
+                question: "À quoi sert la fonction setup() dans un programme Arduino ?",
+                expectedAnswer: "Fonction d'initialisation exécutée une seule fois au démarrage. Sert à configurer les broches, initialiser les variables et les communications."
+            },
+            {
+                category: "Programmation",
+                question: "À quoi sert la fonction loop() dans un programme Arduino ?",
+                expectedAnswer: "Fonction principale qui s'exécute en boucle infinie après setup(). C'est le cœur du programme qui se répète continuellement."
+            },
+            {
+                category: "Programmation",
+                question: "Que fait la fonction pinMode(13, OUTPUT) ?",
+                expectedAnswer: "Configure la broche 13 en mode sortie (OUTPUT), ce qui permet d'y envoyer un signal électrique pour contrôler des composants comme une LED."
+            },
+            {
+                category: "Programmation",
+                question: "Quelle est la différence entre digitalWrite(pin, HIGH) et digitalWrite(pin, LOW) ?",
+                expectedAnswer: "HIGH envoie 5V sur la broche (allume la LED), LOW envoie 0V (éteint la LED). Ce sont les deux états possibles d'une sortie numérique."
+            },
+            {
+                category: "Programmation",
+                question: "À quoi sert la fonction delay() et quelle unité utilise-t-elle ?",
+                expectedAnswer: "Met le programme en pause pendant un certain temps. L'unité est la milliseconde : delay(1000) = pause de 1 seconde (1000ms)."
+            },
+            {
+                category: "Pédagogie",
+                question: "Pourquoi le projet 'Blink LED' est-il important pour débuter avec Arduino ?",
+                expectedAnswer: "C'est le 'Hello World' de l'Arduino : simple, visuel, enseigne les bases (câblage, code, upload). Montre l'interaction hardware/software."
+            },
+            {
+                category: "Dépannage",
+                question: "Si la LED ne s'allume pas, quelles sont les trois vérifications principales à faire ?",
+                expectedAnswer: "1) Vérifier la polarité de la LED (anode/cathode), 2) Vérifier toutes les connexions du circuit, 3) Vérifier que le code est bien téléversé."
+            },
+            {
+                category: "Environnement",
+                question: "Quelles sont les étapes pour téléverser un programme sur Arduino ?",
+                expectedAnswer: "1) Écrire le code dans l'IDE, 2) Sélectionner la carte (Arduino Uno), 3) Choisir le port COM, 4) Vérifier le code, 5) Téléverser."
+            },
+            {
+                category: "Sécurité",
+                question: "Quelles précautions de sécurité doit-on prendre lors du montage du circuit ?",
+                expectedAnswer: "Faire les branchements carte éteinte, respecter la polarité de la LED, ne jamais brancher une LED sans résistance, vérifier avant de mettre sous tension."
+            },
+            {
+                category: "Animation",
+                question: "Comment adapter l'animation pour un public de débutants (enfants/adultes) ?",
+                expectedAnswer: "Utiliser un langage simple sans jargon, montrer avant d'expliquer, prévoir des schémas visuels clairs, encourager la manipulation, valoriser les essais."
+            },
+            {
+                category: "Animation",
+                question: "Quels défis un animateur peut-il rencontrer lors de cet atelier et comment les gérer ?",
+                expectedAnswer: "Polarité inversée, connexions incorrectes, port COM introuvable. Solutions : vérification méthodique, avoir du matériel de secours, patience et pédagogie."
+            },
+            {
+                category: "Extension",
+                question: "Proposez deux extensions possibles pour enrichir ce projet de base.",
+                expectedAnswer: "1) Ajouter un bouton pour contrôler la LED, 2) Créer un feu tricolore avec 3 LEDs, 3) Varier la vitesse avec un potentiomètre."
+            },
+            {
+                category: "Médiation",
+                question: "En quoi cette compétence Arduino est-elle utile pour un Responsable d'Espace de Médiation Numérique ?",
+                expectedAnswer: "Permet d'animer des ateliers makers, rendre l'électronique accessible, développer la culture numérique, créer des projets pédagogiques concrets et motivants."
+            }
+        ];
+
+        /* ========================================
+           GÉNÉRATION DES QUESTIONS
+        ======================================== */
+        function generateQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const questionCard = document.createElement('div');
+                questionCard.className = 'question-card';
+                questionCard.style.setProperty('--index', index);
+
+                questionCard.innerHTML = `
+                    <div class="question-header">
+                        <div class="question-number">${index + 1}</div>
+                        <div class="question-text">${q.question}</div>
+                        <div class="question-category">${q.category}</div>
+                    </div>
+                    
+                    <div class="expected-answer">
+                        <strong><i class="fas fa-check-circle"></i> Réponse Attendue :</strong>
+                        <div class="expected-answer-text">${q.expectedAnswer}</div>
+                    </div>
+                    
+                    <div class="scoring-section">
+                        <div class="score-selector">
+                            <label><i class="fas fa-star"></i> Note (sur 5)</label>
+                            <div class="score-buttons">
+                                <button class="score-btn score-0" data-question="${index}" data-score="0">0</button>
+                                <button class="score-btn score-1" data-question="${index}" data-score="1">1</button>
+                                <button class="score-btn score-2" data-question="${index}" data-score="2">2</button>
+                                <button class="score-btn score-3" data-question="${index}" data-score="3">3</button>
+                                <button class="score-btn score-4" data-question="${index}" data-score="4">4</button>
+                                <button class="score-btn score-5" data-question="${index}" data-score="5">5</button>
+                            </div>
+                        </div>
+                        
+                        <div class="notes-field">
+                            <label><i class="fas fa-comment"></i> Remarques du Jury (optionnel)</label>
+                            <textarea id="notes-${index}" placeholder="Commentaires sur la réponse du candidat..."></textarea>
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(questionCard);
+            });
+
+            // Ajouter les événements de clic sur les boutons de score
+            document.querySelectorAll('.score-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const questionIndex = this.dataset.question;
+                    const score = this.dataset.score;
+                    
+                    // Retirer la sélection précédente
+                    document.querySelectorAll(`[data-question="${questionIndex}"]`).forEach(b => {
+                        b.classList.remove('selected');
+                    });
+                    
+                    // Ajouter la sélection
+                    this.classList.add('selected');
+                });
+            });
+        }
+
+        /* ========================================
+           CALCUL DES RÉSULTATS
+        ======================================== */
+        function calculateResults() {
+            // Récupérer tous les scores
+            let totalScore = 0;
+            let answeredQuestions = 0;
+            const scores = [];
+
+            questions.forEach((q, index) => {
+                const selectedBtn = document.querySelector(`[data-question="${index}"].selected`);
+                if (selectedBtn) {
+                    const score = parseInt(selectedBtn.dataset.score);
+                    scores.push(score);
+                    totalScore += score;
+                    answeredQuestions++;
+                }
+            });
+
+            // Vérifier qu'au moins une question a été notée
+            if (answeredQuestions === 0) {
+                alert('⚠️ Veuillez noter au moins une question avant de calculer les résultats.');
+                return;
+            }
+
+            // Calculer le pourcentage
+            const maxScore = questions.length * 5; // 20 questions × 5 points
+            const percentage = Math.round((totalScore / maxScore) * 100);
+
+            // Déterminer l'appréciation
+            let appreciation, appreciationClass, feedback;
+            
+            if (percentage >= 90) {
+                appreciation = "Excellent - Maîtrise Complète";
+                appreciationClass = "excellent";
+                feedback = generateExcellentFeedback(percentage, answeredQuestions);
+            } else if (percentage >= 70) {
+                appreciation = "Bien - Compétences Validées";
+                appreciationClass = "bien";
+                feedback = generateBienFeedback(percentage, answeredQuestions);
+            } else if (percentage >= 50) {
+                appreciation = "Insuffisant - À Retravailler";
+                appreciationClass = "insuffisant";
+                feedback = generateInsuffisantFeedback(percentage, answeredQuestions);
+            } else {
+                appreciation = "Non Acquis - Reprise Nécessaire";
+                appreciationClass = "non-acquis";
+                feedback = generateNonAcquisFeedback(percentage, answeredQuestions);
+            }
+
+            // Générer l'affichage des résultats
+            displayResults(percentage, appreciation, appreciationClass, feedback, totalScore, maxScore, answeredQuestions);
+        }
+
+        /* ========================================
+           FEEDBACKS DÉTAILLÉS
+        ======================================== */
+        function generateExcellentFeedback(percentage, answeredQuestions) {
+            return `
+                <div class="detailed-feedback">
+                    <h3><i class="fas fa-trophy"></i> Évaluation Excellente</h3>
+                    <p>
+                        <strong>Félicitations exceptionnelles !</strong> Le candidat démontre une maîtrise complète et approfondie 
+                        de l'animation Arduino LED. Cette performance exceptionnelle (${percentage}%) témoigne d'une compréhension 
+                        profonde tant des aspects techniques que pédagogiques du projet.
+                    </p>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-check-double"></i> Points Forts Identifiés</h4>
+                        <ul>
+                            <li>Excellente maîtrise des concepts fondamentaux de l'Arduino et de l'électronique</li>
+                            <li>Compréhension approfondie du code et capacité à l'expliquer clairement</li>
+                            <li>Schéma de câblage parfaitement maîtrisé et expliqué avec précision</li>
+                            <li>Capacité remarquable à anticiper et résoudre les problèmes techniques</li>
+                            <li>Excellentes compétences pédagogiques et d'animation adaptées au public REMN</li>
+                            <li>Vision claire des extensions possibles et applications pratiques</li>
+                        </ul>
+                    </div>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-star"></i> Appréciation du Jury</h4>
+                        <p>
+                            Le candidat possède toutes les compétences requises pour animer des ateliers Arduino de qualité 
+                            professionnelle. Sa capacité à vulgariser des concepts techniques complexes et à maintenir 
+                            l'engagement du public est particulièrement remarquable. Il/Elle est prêt(e) à exercer pleinement 
+                            les missions d'un Responsable d'Espace de Médiation Numérique dans le domaine de l'électronique 
+                            et du prototypage.
+                        </p>
+                    </div>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-arrow-up"></i> Perspectives d'Évolution</h4>
+                        <ul>
+                            <li>Développer des ateliers avancés (capteurs, servomoteurs, communication série)</li>
+                            <li>Créer des parcours pédagogiques progressifs sur plusieurs séances</li>
+                            <li>Encadrer et former d'autres animateurs à l'Arduino</li>
+                            <li>Concevoir des projets interdisciplinaires (art numérique, domotique, robotique)</li>
+                            <li>Participer à des événements makers et partager son expertise</li>
+                        </ul>
+                    </div>
+
+                    <div class="feedback-section" style="background: rgba(6, 214, 160, 0.15); border-color: var(--success-green);">
+                        <h4><i class="fas fa-certificate"></i> Recommandation du Jury</h4>
+                        <p style="font-weight: 700; font-size: 1.1rem; color: var(--success-green);">
+                            ✓ VALIDATION COMPLÈTE - Le candidat a pleinement démontré ses compétences et est apte à exercer 
+                            en tant que Responsable d'Espace de Médiation Numérique avec une spécialisation Arduino.
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateBienFeedback(percentage, answeredQuestions) {
+            return `
+                <div class="detailed-feedback">
+                    <h3><i class="fas fa-thumbs-up"></i> Évaluation Satisfaisante</h3>
+                    <p>
+                        <strong>Très bon travail !</strong> Le candidat démontre une bonne maîtrise de l'animation Arduino LED 
+                        avec un score de ${percentage}%. Les compétences essentielles sont acquises et validées, tant sur le plan 
+                        technique que pédagogique.
+                    </p>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-check-circle"></i> Compétences Validées</h4>
+                        <ul>
+                            <li>Bonne compréhension des principes de base de l'Arduino</li>
+                            <li>Capacité à réaliser et expliquer le câblage du circuit LED</li>
+                            <li>Maîtrise satisfaisante du code et de ses fonctions principales</li>
+                            <li>Aptitude à identifier et corriger les erreurs courantes</li>
+                            <li>Compétences pédagogiques adaptées au contexte de médiation numérique</li>
+                        </ul>
+                    </div>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-exclamation-circle"></i> Points à Consolider</h4>
+                        <ul>
+                            <li>Approfondir certains concepts théoriques (calcul de résistance, loi d'Ohm)</li>
+                            <li>Améliorer la fluidité des explications techniques</li>
+                            <li>Développer davantage les stratégies de dépannage</li>
+                            <li>Renforcer la capacité à adapter le discours selon le public</li>
+                            <li>Enrichir le répertoire d'exemples et d'applications concrètes</li>
+                        </ul>
+                    </div>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-lightbulb"></i> Recommandations pour Progresser</h4>
+                        <p>
+                            Pour consolider votre maîtrise, nous vous recommandons de :
+                        </p>
+                        <ul>
+                            <li>Pratiquer régulièrement avec différents montages Arduino</li>
+                            <li>Animer plusieurs ateliers pour gagner en aisance pédagogique</li>
+                            <li>Approfondir les notions d'électronique de base (tension, courant, résistance)</li>
+                            <li>Observer d'autres animateurs Arduino pour enrichir votre approche</li>
+                            <li>Créer un portfolio de mini-projets pédagogiques variés</li>
+                        </ul>
+                    </div>
+
+                    <div class="feedback-section" style="background: rgba(0, 151, 157, 0.15); border-color: var(--arduino-cyan);">
+                        <h4><i class="fas fa-check"></i> Conclusion du Jury</h4>
+                        <p style="font-weight: 700; font-size: 1.1rem; color: var(--arduino-cyan);">
+                            ✓ COMPÉTENCES VALIDÉES - Le candidat possède les bases solides nécessaires pour animer des ateliers 
+                            Arduino. Avec de la pratique et en suivant les recommandations, il/elle atteindra rapidement 
+                            un niveau d'excellence.
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateInsuffisantFeedback(percentage, answeredQuestions) {
+            return `
+                <div class="detailed-feedback">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Évaluation Insuffisante</h3>
+                    <p>
+                        Le candidat obtient un score de ${percentage}%, ce qui indique que certaines compétences essentielles 
+                        ne sont pas encore suffisamment maîtrisées pour animer des ateliers Arduino en autonomie complète. 
+                        Un travail de consolidation est nécessaire avant de pouvoir exercer pleinement.
+                    </p>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-times-circle"></i> Lacunes Identifiées</h4>
+                        <ul>
+                            <li>Compréhension partielle ou imprécise des concepts Arduino</li>
+                            <li>Difficultés à expliquer clairement le schéma de câblage</li>
+                            <li>Confusion sur certaines fonctions du code (setup, loop, digitalWrite, delay)</li>
+                            <li>Méthode de dépannage peu structurée ou inefficace</li>
+                            <li>Manque de préparation pédagogique pour l'animation</li>
+                        </ul>
+                    </div>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-tools"></i> Plan de Remédiation Recommandé</h4>
+                        <p>
+                            <strong>Actions prioritaires à mettre en œuvre :</strong>
+                        </p>
+                        <ul>
+                            <li><strong>Révision théorique :</strong> Reprendre les bases de l'électronique (LED, résistance, circuit)</li>
+                            <li><strong>Pratique intensive :</strong> Réaliser le montage LED 5 à 10 fois jusqu'à l'automatisme</li>
+                            <li><strong>Étude du code :</strong> Commenter ligne par ligne le programme Blink pour bien comprendre</li>
+                            <li><strong>Exercices :</strong> Modifier le code (vitesse, séquences) pour expérimenter</li>
+                            <li><strong>Documentation :</strong> Créer une fiche récapitulative personnelle avec schémas et notes</li>
+                            <li><strong>Accompagnement :</strong> Observer un atelier Arduino animé par un formateur expérimenté</li>
+                        </ul>
+                    </div>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-clock"></i> Délai et Ressources</h4>
+                        <p>
+                            Durée estimée pour la remise à niveau : <strong>2 à 3 semaines de travail régulier</strong> 
+                            (2-3h par semaine minimum).
+                        </p>
+                        <p>
+                            <strong>Ressources recommandées :</strong>
+                        </p>
+                        <ul>
+                            <li>Tutoriels Arduino officiels sur arduino.cc</li>
+                            <li>Simulateur Tinkercad Circuits pour pratiquer sans matériel</li>
+                            <li>Chaînes YouTube pédagogiques (en français)</li>
+                            <li>Forum Arduino francophone pour poser des questions</li>
+                            <li>Accompagnement par un formateur MODE 83 si possible</li>
+                        </ul>
+                    </div>
+
+                    <div class="feedback-section" style="background: rgba(255, 214, 10, 0.15); border-color: var(--warning-yellow);">
+                        <h4><i class="fas fa-redo"></i> Décision du Jury</h4>
+                        <p style="font-weight: 700; font-size: 1.1rem; color: var(--warning-yellow);">
+                            ⚠ REPRISE PARTIELLE NÉCESSAIRE - Le candidat doit consolider ses acquis avant d'animer en autonomie. 
+                            Une nouvelle évaluation sera programmée après la période de remédiation recommandée.
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateNonAcquisFeedback(percentage, answeredQuestions) {
+            return `
+                <div class="detailed-feedback">
+                    <h3><i class="fas fa-times-circle"></i> Compétences Non Acquises</h3>
+                    <p>
+                        Avec un score de ${percentage}%, le candidat ne démontre pas encore les compétences minimales requises 
+                        pour animer un atelier Arduino LED. Une reprise complète de la formation est nécessaire, avec un 
+                        accompagnement renforcé et structuré.
+                    </p>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-ban"></i> Constat du Jury</h4>
+                        <p>
+                            Les lacunes identifiées sont trop importantes pour permettre une animation en autonomie :
+                        </p>
+                        <ul>
+                            <li>Méconnaissance fondamentale des principes Arduino</li>
+                            <li>Incapacité à réaliser ou expliquer le câblage de base</li>
+                            <li>Absence de compréhension du code et de ses fonctions</li>
+                            <li>Manque total de méthode de dépannage et de résolution de problèmes</li>
+                            <li>Préparation pédagogique insuffisante ou inexistante</li>
+                        </ul>
+                    </div>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-graduation-cap"></i> Programme de Formation Recommandé</h4>
+                        <p>
+                            <strong>Le jury recommande une reprise complète et structurée :</strong>
+                        </p>
+                        <ul>
+                            <li><strong>Module 1 - Électronique de base (8h) :</strong>
+                                <ul style="margin-left: 2rem; margin-top: 0.5rem;">
+                                    <li>Comprendre tension, courant, résistance</li>
+                                    <li>Lire un schéma électrique simple</li>
+                                    <li>Utiliser un multimètre</li>
+                                    <li>Manipuler breadboard et composants</li>
+                                </ul>
+                            </li>
+                            <li><strong>Module 2 - Arduino Fondamentaux (12h) :</strong>
+                                <ul style="margin-left: 2rem; margin-top: 0.5rem;">
+                                    <li>Découverte de la carte Arduino Uno R3</li>
+                                    <li>Installation et utilisation de l'IDE</li>
+                                    <li>Structure d'un programme (setup, loop)</li>
+                                    <li>Fonctions de base (pinMode, digitalWrite, delay)</li>
+                                </ul>
+                            </li>
+                            <li><strong>Module 3 - Projet LED (8h) :</strong>
+                                <ul style="margin-left: 2rem; margin-top: 0.5rem;">
+                                    <li>Câblage guidé et autonome (répétition)</li>
+                                    <li>Écriture et compréhension du code Blink</li>
+                                    <li>Modifications et variations (vitesse, patterns)</li>
+                                    <li>Dépannage méthodique des erreurs courantes</li>
+                                </ul>
+                            </li>
+                            <li><strong>Module 4 - Pédagogie (6h) :</strong>
+                                <ul style="margin-left: 2rem; margin-top: 0.5rem;">
+                                    <li>Préparer un atelier étape par étape</li>
+                                    <li>Adapter son discours au public</li>
+                                    <li>Gérer les questions et difficultés</li>
+                                    <li>Observer et co-animer avec un formateur</li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-calendar-check"></i> Modalités de Reprise</h4>
+                        <p>
+                            <strong>Durée totale :</strong> 34 heures de formation + pratique personnelle (minimum 20h)<br>
+                            <strong>Période :</strong> 6 à 8 semaines<br>
+                            <strong>Format :</strong> Présentiel obligatoire avec accompagnement individuel renforcé<br>
+                            <strong>Évaluation :</strong> Nouvelle soutenance complète à l'issue du parcours
+                        </p>
+                    </div>
+
+                    <div class="feedback-section">
+                        <h4><i class="fas fa-heart"></i> Message d'Encouragement</h4>
+                        <p>
+                            Cette évaluation ne remet pas en cause votre capacité à devenir un excellent médiateur numérique. 
+                            L'Arduino demande du temps et de la pratique. Avec un accompagnement adapté et votre investissement 
+                            personnel, vous pourrez acquérir toutes ces compétences. Ne vous découragez pas : chaque expert 
+                            a commencé par ne rien savoir !
+                        </p>
+                    </div>
+
+                    <div class="feedback-section" style="background: rgba(255, 0, 110, 0.15); border-color: var(--danger-red);">
+                        <h4><i class="fas fa-sync-alt"></i> Décision du Jury</h4>
+                        <p style="font-weight: 700; font-size: 1.1rem; color: var(--danger-red);">
+                            ✗ COMPÉTENCES NON VALIDÉES - Reprise complète obligatoire avec le programme de formation structuré. 
+                            Un entretien pédagogique sera organisé pour mettre en place un accompagnement personnalisé.
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ========================================
+           AFFICHAGE DES RÉSULTATS
+        ======================================== */
+        function displayResults(percentage, appreciation, appreciationClass, feedback, totalScore, maxScore, answeredQuestions) {
+            const resultsSection = document.getElementById('resultsSection');
+            
+            // Calcul des statistiques
+            const unansweredQuestions = questions.length - answeredQuestions;
+
+            resultsSection.innerHTML = `
+                <div class="results-header">
+                    <h2><i class="fas fa-chart-pie"></i> Résultats de l'Évaluation</h2>
+                    <div class="score-display ${appreciationClass}">${percentage}%</div>
+                    <div class="appreciation" style="color: var(--${appreciationClass === 'excellent' ? 'success-green' : 
+                                                                    appreciationClass === 'bien' ? 'arduino-cyan' : 
+                                                                    appreciationClass === 'insuffisant' ? 'warning-yellow' : 'danger-red'});">
+                        ${appreciation}
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" style="color: var(--success-green);">${totalScore}</div>
+                        <div class="stat-label">Points Obtenus</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" style="color: var(--arduino-cyan);">${maxScore}</div>
+                        <div class="stat-label">Points Maximum</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" style="color: var(--neon-cyan);">${answeredQuestions}/${questions.length}</div>
+                        <div class="stat-label">Questions Évaluées</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" style="color: ${percentage >= 90 ? 'var(--success-green)' : 
+                                                                 percentage >= 70 ? 'var(--arduino-cyan)' : 
+                                                                 percentage >= 50 ? 'var(--warning-yellow)' : 'var(--danger-red)'};">
+                            ${percentage}%
+                        </div>
+                        <div class="stat-label">Taux de Réussite</div>
+                    </div>
+                </div>
+
+                ${feedback}
+
+                <div style="margin-top: 3rem; padding: 2rem; background: rgba(0, 151, 157, 0.1); border-radius: 15px; text-align: center;">
+                    <p style="color: #A8DADC; font-size: 1rem; margin-bottom: 1rem;">
+                        <strong>Informations du Candidat :</strong>
+                    </p>
+                    <p style="color: #B8E0E8; font-size: 1.05rem;">
+                        <strong>Nom :</strong> ${document.getElementById('candidatNom').value || 'Non renseigné'} | 
+                        <strong>Date :</strong> ${document.getElementById('candidatDate').value || 'Non renseignée'} | 
+                        <strong>Jury :</strong> ${document.getElementById('juryNom').value || 'Non renseigné'} | 
+                        <strong>Session :</strong> ${document.getElementById('sessionType').value}
+                    </p>
+                </div>
+            `;
+
+            resultsSection.classList.remove('hidden');
+            
+            // Scroll vers les résultats
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        /* ========================================
+           RÉINITIALISATION
+        ======================================== */
+        function resetEvaluation() {
+            if (confirm('⚠️ Êtes-vous sûr de vouloir réinitialiser toute l\'évaluation ? Cette action est irréversible.')) {
+                // Réinitialiser tous les boutons de score
+                document.querySelectorAll('.score-btn').forEach(btn => {
+                    btn.classList.remove('selected');
+                });
+
+                // Réinitialiser tous les champs de notes
+                questions.forEach((q, index) => {
+                    document.getElementById(`notes-${index}`).value = '';
+                });
+
+                // Réinitialiser les informations candidat
+                document.getElementById('candidatNom').value = '';
+                document.getElementById('candidatDate').value = '';
+                document.getElementById('juryNom').value = '';
+                document.getElementById('sessionType').selectedIndex = 0;
+
+                // Masquer les résultats
+                document.getElementById('resultsSection').classList.add('hidden');
+
+                // Scroll vers le haut
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                alert('✓ Évaluation réinitialisée avec succès.');
+            }
+        }
+
+        /* ========================================
+           INITIALISATION
+        ======================================== */
+        window.addEventListener('load', () => {
+            generateQuestions();
+            
+            // Définir la date du jour par défaut
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('candidatDate').value = today;
+        });
+    </script>
+</body>
+</html>
